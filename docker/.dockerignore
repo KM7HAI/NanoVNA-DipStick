@@ -1,0 +1,4 @@
+# The image installs only the toolchain; the source is mounted at run time.
+# Keep the build context small.
+*
+!Dockerfile

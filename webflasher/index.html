@@ -1,0 +1,351 @@
+<!doctype html>
+<!-- Part of DipStick. GPL-3.0-or-later; see LICENSE in the repository root. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; font-src 'self'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>DipStick web flasher</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap">
+    <p class="eyebrow">DipStick for the NanoVNA</p>
+    <h1>Flash DipStick from your browser</h1>
+    <p class="lede">Back up the unit first, then install. Chrome or Edge on a computer.
+      The firmware is written straight over USB; nothing is uploaded anywhere.</p>
+    <p class="fine">Beta. Free software with no warranty, installed at your own risk.
+      Update mode is built into the chip and cannot be erased, so a flash that goes
+      wrong can normally be done again.</p>
+  </div>
+</header>
+
+<div id="support-banner" class="banner" role="alert" hidden>
+  <div class="wrap">
+    <strong>This browser cannot talk to USB devices.</strong>
+    Use Chrome, Edge or Opera on a computer to install on an H4 or an H. Firefox,
+    Safari and phones can still use this page to download the F V2/F V3
+    <code>update.bin</code> and to reach the release files.
+  </div>
+</div>
+
+<div id="secure-banner" class="banner" role="alert" hidden>
+  <div class="wrap">
+    <strong>This page is not on https or localhost.</strong>
+    Browsers only allow USB access from a secure page. Open the https address,
+    or run a local server and use <code>http://localhost</code>.
+  </div>
+</div>
+
+<noscript>
+  <div class="banner">
+    <div class="wrap">
+      <strong>This page needs JavaScript.</strong>
+      The flashing steps run in the browser and cannot work with it switched off.
+    </div>
+  </div>
+</noscript>
+
+<main class="wrap">
+
+  <div id="error-box" class="error" role="alert" hidden>
+    <strong>Something went wrong.</strong> <span id="error-text"></span>
+  </div>
+
+  <section id="choose" class="card">
+    <h2><span class="step-number">1</span> Choose what to install</h2>
+
+    <div class="tabs" role="tablist" aria-label="Your unit">
+      <button type="button" role="tab" class="tab" data-unit="H4" aria-selected="true">
+        NanoVNA-H4 <small>4" screen</small>
+      </button>
+      <button type="button" role="tab" class="tab" data-unit="H" aria-selected="false">
+        NanoVNA-H <small>2.8" screen</small>
+      </button>
+      <button type="button" role="tab" class="tab" data-unit="FV2" aria-selected="false">
+        NanoVNA-F V2 <small>file only</small>
+      </button>
+      <button type="button" role="tab" class="tab" data-unit="FV3" aria-selected="false">
+        NanoVNA-F V3 <small>file only</small>
+      </button>
+    </div>
+
+    <div id="panel-H4" class="unit-panel" role="tabpanel">
+      <p>The full DipStick firmware: every tool, 201-point sweeps, SD card backup.
+        The H4 file is a <code>.dfu</code> with two parts. The browser writes both
+        and leaves the stock firmware's factory calibration slot between them alone.</p>
+      <div class="field-row">
+        <label for="build-H4">Build</label>
+        <select id="build-H4"></select>
+        <label class="check"><input type="checkbox" id="show-tests-H4"> Show test builds</label>
+      </div>
+      <div id="file-H4" class="file-card">Loading the firmware list...</div>
+      <p><button type="button" id="install-H4" class="primary">Install on the H4</button></p>
+
+      <details class="alt">
+        <summary>Install a .dfu from this computer</summary>
+        <label class="file-label">Choose the file
+          <input type="file" id="file-H4-input" accept=".dfu">
+        </label>
+        <p class="small">Use this for a file you downloaded yourself, for example a test
+          build. The browser checks its DfuSe CRC, both parts and the stock calibration
+          slot before it writes anything.</p>
+      </details>
+
+      <details class="alt">
+        <summary>Put an H4 backup back</summary>
+        <label class="file-label">Choose the backup
+          <input type="file" id="restore-H4-input" accept=".bin">
+        </label>
+        <p class="small">An H4 backup is exactly 262,144 bytes. A restore writes every
+          page, including the stock calibration slot, and puts the unit back exactly
+          as the backup was. The current state is backed up first.</p>
+      </details>
+    </div>
+
+    <div id="panel-H" class="unit-panel" role="tabpanel" hidden>
+      <p>DipStick Lite for the 2.8" H: the antenna tools and calibration wizard for the
+        smaller screen. The file is a <code>.bin</code> written at 0x08000000; only the
+        pages it covers are erased, so everything above it is kept.</p>
+      <div class="field-row">
+        <label for="build-H">Build</label>
+        <select id="build-H"></select>
+        <label class="check"><input type="checkbox" id="show-tests-H"> Show test builds</label>
+      </div>
+      <div id="file-H" class="file-card">Loading the firmware list...</div>
+      <p><button type="button" id="install-H" class="primary">Install on the 2.8" H</button></p>
+
+      <details class="alt">
+        <summary>Install a .bin from this computer</summary>
+        <label class="file-label">Choose the file
+          <input type="file" id="file-H-input" accept=".bin">
+        </label>
+        <p class="small">The browser checks the start of the image and its size before
+          it writes anything.</p>
+      </details>
+
+      <details class="alt">
+        <summary>Put an H backup back</summary>
+        <label class="file-label">Choose the backup
+          <input type="file" id="restore-H-input" accept=".bin">
+        </label>
+        <p class="small">An H backup is exactly 131,072 bytes. A restore writes every
+          page and puts the unit back exactly as the backup was. The current state is
+          backed up first.</p>
+      </details>
+    </div>
+
+    <div id="panel-FV2" class="unit-panel" role="tabpanel" hidden>
+      <p>The F V2 has its own update drive. It takes a file called
+        <strong>update.bin</strong>; a browser cannot write the unit's flash over USB.
+        This page gives you the file with the right name and walks you through the copy.</p>
+      <div class="field-row">
+        <label for="rev-FV2">Board</label>
+        <select id="rev-FV2">
+          <option value="RevD">Rev.D</option>
+          <option value="RevC">Rev.C</option>
+        </select>
+        <label for="build-FV2">Build</label>
+        <select id="build-FV2"></select>
+        <label class="check"><input type="checkbox" id="show-tests-FV2"> Show test builds</label>
+      </div>
+      <div id="file-FV2" class="file-card">Loading the firmware list...</div>
+      <p><button type="button" id="download-FV2" class="primary">Download update.bin</button></p>
+      <div class="warning-box">
+        <strong>Keep SYSJOINT's stock firmware before you install.</strong>
+        A browser cannot back up an F V2. Download the stock firmware for your unit
+        from SYSJOINT and keep it safe; it is the way back.
+      </div>
+      <ol class="plain-steps">
+        <li>Switch the F V2 <strong>off</strong>. Hold the <strong>middle key</strong>
+          (the square one) and switch it on with the USB cable plugged in. A small
+          drive appears.</li>
+        <li>Copy <code>update.bin</code> onto that drive. Replace the file if asked.
+          Wait a few seconds after the copy, then eject the drive.</li>
+        <li>Switch the unit <strong>off and on</strong>. DipStick starts.</li>
+        <li>To go back, do the same with SYSJOINT's file renamed to
+          <code>update.bin</code>.</li>
+      </ol>
+      <details class="alt">
+        <summary>Save a file from this computer as update.bin</summary>
+        <label class="file-label">Choose the file
+          <input type="file" id="file-FV2-input" accept=".bin">
+        </label>
+      </details>
+    </div>
+
+    <div id="panel-FV3" class="unit-panel" role="tabpanel" hidden>
+      <p>The F V3 uses the same <code>update.bin</code> update drive as the F V2.
+        The browser gives you the file and the steps.</p>
+      <div class="field-row">
+        <label for="build-FV3">Build</label>
+        <select id="build-FV3"></select>
+        <label class="check"><input type="checkbox" id="show-tests-FV3"> Show test builds</label>
+      </div>
+      <div id="file-FV3" class="file-card">Loading the firmware list...</div>
+      <p><button type="button" id="download-FV3" class="primary">Download update.bin</button></p>
+      <div class="warning-box">
+        <strong>Keep SYSJOINT's stock firmware before you install.</strong>
+        A browser cannot back up an F V3. Keep the stock file; it is the way back.
+      </div>
+      <ol class="plain-steps">
+        <li>Switch the F V3 <strong>off</strong>. Hold the <strong>middle key</strong>
+          and switch it on with the USB cable plugged in. A small drive appears.</li>
+        <li>Copy <code>update.bin</code> onto that drive, wait a few seconds, then
+          eject it.</li>
+        <li>Switch the unit <strong>off and on</strong>. DipStick starts.</li>
+      </ol>
+      <details class="alt">
+        <summary>Save a file from this computer as update.bin</summary>
+        <label class="file-label">Choose the file
+          <input type="file" id="file-FV3-input" accept=".bin">
+        </label>
+      </details>
+    </div>
+
+    <p id="manifest-status" class="note"></p>
+    <p class="small">Other units: the original NanoVNA-F, the NanoVNA V2/SAA-2N and the
+      LiteVNA 64 are not handled here. Their release notes and the
+      <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/releases">Releases page</a>
+      have the file for each.</p>
+  </section>
+
+  <section id="install-flow" class="card">
+    <h2><span class="step-number">2</span> Install on <span id="flow-unit">the unit</span></h2>
+    <p id="flow-note" class="small">Choose a build above, then connect the unit in update mode.</p>
+
+    <ol class="steps">
+      <li class="step" id="step-update">
+        <h3>Put it in update mode</h3>
+        <p>Switch the unit <strong>off</strong>. Hold the jog button in and switch it
+          <strong>on</strong>; keep holding for a second. The screen stays dark
+          (on some units, blank white). That is update mode.</p>
+        <p class="small">Already running DipStick: <em>Settings → Firmware update</em>,
+          pressed twice. Stock NanoVNA-D: <em>CONFIG → EXPERT SETTINGS → DFU</em>.
+          From a terminal: type <code>reset dfu</code> on the unit's serial port.</p>
+      </li>
+
+      <li class="step" id="step-connect">
+        <h3>Connect</h3>
+        <p>
+          <button type="button" id="connect" class="primary">Connect to the unit</button>
+          <button type="button" id="connect-paired">Use the unit this browser already knows</button>
+        </p>
+        <p class="small">If the browser's list shows the unit as "paired" but this page did not
+          connect, use the second button: it skips the list and tries the remembered unit.
+          The log at the end of this section shows each USB step.</p>
+        <p id="device-status" class="status">Not connected.</p>
+      </li>
+
+      <li class="step" id="step-backup">
+        <h3>Back up what is on it now</h3>
+        <p>This saves the firmware, settings and calibrations as one raw
+          <code>.bin</code> file, exactly as <code>dfu-util -U</code> would. Keep it:
+          it is how you go back.</p>
+        <p><button type="button" id="backup" disabled>Save a backup</button></p>
+        <p id="backup-status" class="status">No backup yet.</p>
+        <label class="check"><input type="checkbox" id="backup-saved" disabled>
+          I have kept the backup file</label>
+      </li>
+
+      <li class="step" id="step-install">
+        <h3>Install</h3>
+        <p>The browser erases only the pages the file needs, writes it, then reads
+          every byte back and compares it.</p>
+        <p>
+          <button type="button" id="install" class="primary" disabled>Install</button>
+          <button type="button" id="stop" disabled>Stop after this block</button>
+        </p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div id="progress-bar"></div>
+        </div>
+        <p id="progress-text" class="status">Waiting.</p>
+      </li>
+
+      <li class="step" id="step-done">
+        <h3>Done</h3>
+        <p id="done-text">The unit restarts by itself. If the screen stays dark,
+          unplug it, switch it off and on.</p>
+        <p class="small">First time on DipStick? Check <em>Settings → Generator</em>
+          matches the chip in your unit, then calibrate each range you use.</p>
+      </li>
+    </ol>
+
+    <details class="log-details">
+      <summary>Log for a bug report</summary>
+      <pre id="log" aria-live="polite"></pre>
+      <p><button type="button" id="copy-log">Copy log</button>
+         <button type="button" id="clear-log">Clear</button></p>
+    </details>
+  </section>
+
+  <section class="card help">
+    <h2><span class="step-number">3</span> If it does not work</h2>
+    <ul>
+      <li><strong>The unit is not in the list.</strong> Check that the screen is dark
+        (update mode), and use a cable that carries data, not only charge. Try another
+        USB port. On Windows the browser needs the WinUSB driver: run
+        <a href="https://zadig.akeo.ie/">Zadig</a>, pick <em>STM32 BOOTLOADER</em>,
+        choose WinUSB and click Install Driver. On Linux add the udev rule below.
+        A Mac needs no driver.</li>
+      <li><strong>The browser's list shows the unit as "paired", but Connect does not work.</strong>
+        Another tab of this page, dfu-util, STM32CubeProgrammer or another program may
+        still hold it. Close those, unplug the unit and plug it in again, then press
+        <em>Use the unit this browser already knows</em>. If the log mentions access or
+        permission, the WinUSB driver is missing on Windows (use Zadig) or the udev rule
+        is missing on Linux.</li>
+      <li><strong>It stops partway.</strong> The unit is not damaged. Put it back in
+        update mode and try again. If it happens again, plug it in through a USB 2 hub
+        and use a shorter cable. This is a known quirk of the processor's update mode,
+        and ST's own advice is the hub.</li>
+      <li><strong>It does not start afterwards.</strong> Hold the jog in while
+        switching on: update mode still works, and you can install again. A backup
+        flashed back the same way restores the unit exactly.</li>
+      <li><strong>F V2 or F V3 does not pick up the file.</strong> The name must be
+        exactly <code>update.bin</code>. On Windows turn on View → File name
+        extensions first so you do not end up with <code>update.bin.bin</code>.</li>
+    </ul>
+    <details class="alt">
+      <summary>Linux: allow the unit's update mode</summary>
+      <pre class="code">echo 'SUBSYSTEMS=="usb", ATTRS{idVendor}=="0483", ATTRS{idProduct}=="df11", TAG+="uaccess"' | sudo tee /etc/udev/rules.d/50-stm32-dfu.rules
+sudo udevadm control --reload-rules &amp;&amp; sudo udevadm trigger</pre>
+      <p class="small">Unplug the unit and plug it in again. Then come back to this page.</p>
+    </details>
+    <p class="small">More help: <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/INSTALL-Lite.md">the step-by-step install guide</a>,
+      the <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/blob/main/FAQ.md">FAQ</a>, and
+      <a href="https://github.com/HamRadioDude/NanoVNA-DipStick/issues">Issues</a>.
+      Please include the log from above.</p>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>DipStick is free software under the GNU GPL v3 or later.
+      Source and release files: <a href="https://github.com/HamRadioDude/NanoVNA-DipStick">HamRadioDude/NanoVNA-DipStick</a>.
+      The DfuSe handling follows ST's UM0391 and dfu-util's behaviour; see the notes in
+      <code>webflasher/README.md</code>.</p>
+    <p class="small">Not affiliated with NanoVNA vendors. Built on NanoVNA-D by DiSlord
+      and the original NanoVNA by edy555. No warranty.</p>
+  </div>
+</footer>
+
+<dialog id="confirm" aria-labelledby="confirm-title">
+  <form method="dialog" class="confirm-form">
+    <h2 id="confirm-title">Please confirm</h2>
+    <div id="confirm-body"></div>
+    <div class="dialog-buttons">
+      <button value="cancel" class="secondary">Cancel</button>
+      <button value="ok" id="confirm-ok" class="primary">Continue</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="dfuse-file.js"></script>
+<script src="dfu.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

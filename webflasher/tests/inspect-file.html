@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DipStick file inspector</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 60rem; }
+  pre { background: #111; color: #eee; padding: 1rem; overflow: auto; }
+  .ok { color: #0a7f27; font-weight: bold; }
+  .bad { color: #b00020; font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>DipStick file inspector</h1>
+<p>For checking a real file during development, for example:
+  <code>?model=H4&amp;file=../firmware/NanoVNA-H4_DipStick-DT-2.01.dfu</code>
+  or <code>?model=H&amp;file=../firmware/NanoVNA-H_DipStick-Lite-0.16.bin</code>.
+  Add <code>&amp;mode=restore</code> to check a backup.</p>
+<pre id="out">Loading...</pre>
+<script src="../dfuse-file.js"></script>
+<script>
+(function () {
+  'use strict';
+  var DF = window.DipStickDfuFile;
+  var out = document.getElementById('out');
+  var lines = [];
+  var params = new URLSearchParams(location.search);
+  var file = params.get('file');
+  var model = params.get('model') || 'H4';
+  var mode = params.get('mode') || 'install';
+
+  function finish(ok, text) {
+    lines.push('');
+    lines.push(ok ? 'PARSE OK' : 'PARSE FAILED');
+    if (text) lines.push(text);
+    out.textContent = lines.join('\n');
+    document.title = ok ? 'PARSE OK' : 'PARSE FAILED';
+  }
+
+  if (!file) {
+    lines.push('No file given. Add ?file=... to the address.');
+    finish(false);
+    return;
+  }
+
+  fetch(file).then(function (response) {
+    if (!response.ok) throw new Error('HTTP ' + response.status + ' for ' + file);
+    return response.arrayBuffer();
+  }).then(function (buffer) {
+    var bytes = new Uint8Array(buffer);
+    var format = DF.detectFormat(bytes);
+    lines.push('File: ' + file);
+    lines.push('Size: ' + bytes.length + ' bytes (' + DF.formatBytes(bytes.length) + ')');
+    lines.push('Format: ' + format);
+    lines.push('Model: ' + model + ', mode: ' + mode);
+    if (format === 'dfuse') {
+      var parsed = DF.parseDfuSe(bytes);
+      lines.push('DfuSe version: 0x' + parsed.bcdDFUVersion.toString(16));
+      lines.push('Targets: ' + parsed.targets.length);
+      parsed.targets.forEach(function (target, index) {
+        lines.push('  target ' + index + ': alternate ' + target.alternateSetting + ', name "' + target.name + '"');
+        target.elements.forEach(function (element) {
+          lines.push('    ' + DF.formatAddress(element.address) + ' to ' +
+            DF.formatAddress(element.address + element.data.length) + ': ' + element.data.length + ' bytes');
+        });
+      });
+      var elements = parsed.targets[0].elements;
+      var plan = DF.planFor(model, elements, { mode: mode, format: format });
+      lines.push('Plan: ' + plan.totalBytes + ' bytes, ' + plan.pages.length + ' pages');
+      plan.checks.forEach(function (check) { lines.push('  check: ' + check); });
+      plan.warnings.forEach(function (warning) { lines.push('  warning: ' + warning); });
+      var ranges = DF.rangesOfPages(plan.pages, DF.MODELS[model].pageSize);
+      ranges.forEach(function (range) {
+        lines.push('  erase: ' + DF.formatAddress(range.start) + ' to ' + DF.formatAddress(range.end));
+      });
+    } else {
+      var image = DF.elementsFromBin(bytes);
+      var binPlan = DF.planFor(model, image, { mode: mode, format: format });
+      lines.push('Plan: ' + binPlan.totalBytes + ' bytes, ' + binPlan.pages.length + ' pages');
+      binPlan.checks.forEach(function (check) { lines.push('  check: ' + check); });
+      binPlan.warnings.forEach(function (warning) { lines.push('  warning: ' + warning); });
+      var binRanges = DF.rangesOfPages(binPlan.pages, DF.MODELS[model].pageSize);
+      binRanges.forEach(function (range) {
+        lines.push('  erase: ' + DF.formatAddress(range.start) + ' to ' + DF.formatAddress(range.end));
+      });
+    }
+    DF.sha256Hex(bytes).then(function (hash) {
+      lines.push('SHA-256: ' + hash);
+      finish(true);
+    }).catch(function (error) {
+      lines.push('SHA-256 could not be computed: ' + error.message);
+      finish(true);
+    });
+  }).catch(function (error) {
+    lines.push('Error: ' + (error && (error.message || error)));
+    if (error && error.code) lines.push('Code: ' + error.code);
+    finish(false);
+  });
+})();
+</script>
+</body>
+</html>

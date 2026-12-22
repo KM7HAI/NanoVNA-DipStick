@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DipStick web flasher tests</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; margin: 2rem; max-width: 60rem; }
+  pre { background: #111; color: #eee; padding: 1rem; overflow: auto; }
+  .ok { color: #0a7f27; }
+  .bad { color: #b00020; }
+</style>
+</head>
+<body>
+<h1>DipStick web flasher tests</h1>
+<p>This page runs the DfuSe and simulated-DFU tests. A successful run ends
+with <strong>ALL PASSED</strong> in the page and in its title.</p>
+<pre id="results">Running...</pre>
+<script src="harness.js"></script>
+<script src="../dfuse-file.js"></script>
+<script src="../dfu.js"></script>
+<script src="mock-device.js"></script>
+<script src="mock-usb.js"></script>
+<script src="tests.js"></script>
+<script>
+(function () {
+  'use strict';
+  var out = document.getElementById('results');
+  var lines = [];
+  var failed = 0;
+  TestHarness.run(function (name, ok, error) {
+    if (ok) {
+      lines.push('ok    ' + name);
+    } else {
+      failed++;
+      lines.push('FAIL  ' + name);
+      lines.push('      ' + error);
+    }
+    out.textContent = lines.join('\n');
+  }).then(function (results) {
+    var passed = results.filter(function (r) { return r.ok; }).length;
+    lines.push('');
+    lines.push(failed ? ('FAILED: ' + failed + ' of ' + results.length)
+                      : ('ALL PASSED (' + passed + ' of ' + results.length + ')'));
+    out.textContent = lines.join('\n');
+    document.title = failed ? 'FAILED' : 'ALL PASSED';
+  }).catch(function (error) {
+    out.textContent = 'The tests could not run: ' + (error && (error.stack || error.message) || error);
+    document.title = 'FAILED';
+  });
+})();
+</script>
+</body>
+</html>

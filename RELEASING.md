@@ -74,6 +74,9 @@ and say which ones in a comment. Earlier passes still count for the rest.
 - [ ] Publish the test build as a pre-release, with the SHA-256 of each file
 - [ ] Ask RaveOfTheWaves whether the browser installer at nanovna-dipstick.com
       can install the new files, and say in the notes whether it can
+- [ ] Check the Web flasher workflow picked up the new files: its log, and the
+      page's build list and SHA-256 in a browser
+- [ ] If the install files or steps changed, run webflasher/TESTING.md on two units
 - [ ] Open a Release test issue from the template and add a line for each change
 - [ ] Link the issue from the release notes
 - [ ] Link each report next to the lines it passed, and tick a line once enough units have passed it

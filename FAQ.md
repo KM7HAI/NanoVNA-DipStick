@@ -84,8 +84,16 @@ Edge on a computer.
 - **F V2:** it gives you `update.bin` and walks you through copying it to the
   unit's update drive.
 
+- **This project's own flasher:** the repository has one in
+  [`webflasher/`](webflasher/README.md). It does the same backup, file checks and
+  read-back for the H4 and the 2.8" H, and hands over the F V2/F V3
+  `update.bin`. When the Pages workflow is enabled it is at the address in
+  Settings -> Pages. It is not a replacement for the site above; both install
+  the same release files.
+
 Problems with the site itself go to RaveOfTheWaves's installer project, linked
-at the bottom of the site.
+at the bottom of the site. Problems with the in-repo flasher go to this
+repository's Issues, with its log.
 
 ## The H4 file is a .dfu now. Where is the .bin?
 

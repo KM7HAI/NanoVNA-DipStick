@@ -71,6 +71,8 @@ version>; load and main reading: <...>; checked: <list>; not checked: <list>.
 2. Build (needs `arm-none-eabi-gcc`, tested with 13.2): `make TARGET=F303` for
    the H4, `make TARGET=F072` for DipStick Lite on the 2.8" H, or
    `make -C NANOVNA_F_V2` for the F V2 (add `REVC=1` for Rev.C boards).
+   With only Docker installed, `make -C docker h4` and `make -C docker lite`
+   build the H4 and Lite files; see [docker/README.md](docker/README.md).
 3. Test on a PC with the simulator. It runs the real DipStick code against a
    simulated antenna, calibration parts, jog, touch and screen:
    ```
@@ -90,6 +92,12 @@ version>; load and main reading: <...>; checked: <list>; not checked: <list>.
 5. Open a pull request. GitHub builds it and runs the tests automatically, and
    reports the firmware size and RAM use. Say which unit you tried it on, or
    that it has only run in the simulator.
+
+**Changes to the web flasher.** The page in `webflasher/` has its own tests:
+`node webflasher/tests/run-node.js` and
+`python3 tools/make_webflasher.py --self-test`. `webflasher/README.md` explains
+the local server and the UI smoke test, and `webflasher/TESTING.md` is the list
+to run on real units before a release.
 
 **One change per pull request.** A bug fix, a new screen and a refactor are
 three pull requests. Small ones are reviewed and merged within days; a large

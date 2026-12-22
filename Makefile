@@ -347,3 +347,20 @@ else
 endif
 	@ls -l TAGS
 
+# Docker build environment (see docker/README.md). It needs only Docker; the
+# image holds the ARM toolchain and the source is mounted at run time.
+#   make docker-h4
+#   make docker-lite
+#   make docker-all
+#   make serve                 (the browser flasher at http://localhost:8000)
+.PHONY: docker serve
+docker:
+	@$(MAKE) -C docker help
+
+docker-%:
+	@$(MAKE) -C docker $*
+
+# Serve the browser flasher locally at http://localhost:$(PORT) (default 8000).
+serve:
+	@$(MAKE) -C docker serve
+

@@ -177,6 +177,28 @@ jobs:
             tools/sim/out_lite/
           retention-days: 14
 
+  # The browser flasher: its DfuSe/file tests and the firmware list tool.
+  # The pages workflow also runs these before it publishes.
+  webflasher:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '22'
+
+      - name: Run the web flasher tests
+        run: node webflasher/tests/run-node.js
+
+      - name: Test the firmware list tool
+        run: |
+          python3 -m py_compile tools/make_webflasher.py
+          python3 tools/make_webflasher.py --self-test
+
   # On its own because it needs the two submodules; nothing else here does
   nanovna-v2:
     runs-on: ubuntu-24.04

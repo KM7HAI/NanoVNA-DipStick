@@ -50,6 +50,13 @@ unit. For the NanoVNA-F V2 it gives you the `update.bin` file and walks you
 through copying it. The site is by RaveOfTheWaves, is not part of this project,
 and is still in beta.
 
+This repository also has its own flasher in
+[`webflasher/`](webflasher/README.md): the same backup-first install for the H4
+and the 2.8" H, and the F V2/F V3 `update.bin`. When the repository's Pages
+workflow is enabled it is published at the address shown in Settings -> Pages
+(normally `https://<owner>.github.io/NanoVNA-DipStick/`). The community site
+above remains available; both use the same release files.
+
 ### 3. Learn it
 
 - The manuals have a picture of every screen:
@@ -478,6 +485,12 @@ and settings are kept. There is nothing to compile: the files on the Releases
 page are ready to flash. (If you do build from source, clone this repository.
 The stock NanoVNA-D source builds the stock firmware, and a unit flashed with
 it looks as if nothing had happened.)
+
+No toolchain on the computer? Docker can build it: `make docker-h4` for the
+H4, `make docker-lite` for the 2.8" H, or `make docker-all`. The files appear
+in `dist/`, and nothing except Docker has to be installed. `make serve` serves
+the browser flasher at `http://localhost:8000` the same way. See
+[docker/README.md](docker/README.md).
 
 ### 128 KB units
 

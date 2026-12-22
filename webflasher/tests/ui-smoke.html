@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DipStick web flasher UI smoke test</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 1rem; }
+  pre { background: #111; color: #eee; padding: 1rem; max-height: 20rem; overflow: auto; }
+  iframe { width: 100%; height: 40rem; border: 1px solid #999; }
+</style>
+</head>
+<body>
+<h1>DipStick web flasher UI smoke test</h1>
+<p>Drives the real page against the real files in <code>firmware/</code>. No unit is needed;
+the WebUSB part is not exercised. A successful run ends with
+<strong>ALL UI CHECKS PASSED</strong> in the page and in its title.</p>
+<pre id="out">Running...</pre>
+<iframe id="app" src="../index.html" title="DipStick web flasher"></iframe>
+<script>
+(function () {
+  'use strict';
+  var out = document.getElementById('out');
+  var frame = document.getElementById('app');
+  var lines = [];
+  var failed = 0;
+
+  function say(text) {
+    lines.push(text);
+    out.textContent = lines.join('\n');
+  }
+
+  function check(condition, text) {
+    if (condition) say('ok   ' + text);
+    else { failed++; say('FAIL ' + text); }
+  }
+
+  function sleep(ms) {
+    return new Promise(function (resolve) { setTimeout(resolve, ms); });
+  }
+
+  function waitFor(fn, ms) {
+    return new Promise(function (resolve, reject) {
+      var end = Date.now() + ms;
+      (function poll() {
+        var value;
+        try { value = fn(); } catch (e) { value = null; }
+        if (value) return resolve(value);
+        if (Date.now() >= end) return reject(new Error('timed out'));
+        setTimeout(poll, 100);
+      })();
+    });
+  }
+
+  function options(select) {
+    return Array.prototype.slice.call(select.options || []);
+  }
+
+  function findOption(select, pattern) {
+    return options(select).filter(function (o) { return pattern.test(o.textContent); })[0];
+  }
+
+  function appDocument() {
+    try {
+      var doc = frame.contentDocument;
+      if (doc && doc.getElementById('manifest-status')) return doc;
+    } catch (e) { /* Not the app yet. */ }
+    return null;
+  }
+
+  (async function () {
+    await new Promise(function (resolve, reject) {
+      var settled = false;
+      function done() {
+        if (settled) return;
+        settled = true;
+        resolve();
+      }
+      frame.addEventListener('load', done, { once: true });
+      if (appDocument()) done();
+      setTimeout(function () {
+        if (!settled) { settled = true; reject(new Error('the flasher page did not load')); }
+      }, 10000);
+    });
+    var d = frame.contentDocument;
+    await waitFor(function () {
+      var status = d.getElementById('manifest-status');
+      return status && /Firmware list:/.test(status.textContent);
+    }, 10000);
+    say('firmware list loaded');
+    check(typeof frame.contentWindow.navigator.usb !== 'undefined', 'WebUSB is present in this browser');
+    var pairedButton = d.getElementById('connect-paired');
+    check(!!pairedButton, 'the paired-unit retry button exists');
+    check(!!pairedButton && !pairedButton.disabled, 'the paired-unit retry button is available');
+
+    var h4 = d.getElementById('build-H4');
+    check(options(h4).length === 2 && findOption(h4, /DT-2\.01/), 'H4 starts with the DT-2.01 release only');
+
+    var showH4 = d.getElementById('show-tests-H4');
+    showH4.checked = true;
+    showH4.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(100);
+    check(!!findOption(h4, /DT-2\.0-test10/), 'H4 test builds appear when asked');
+
+    var release = findOption(h4, /DT-2\.01/);
+    h4.value = release.value;
+    h4.dispatchEvent(new Event('change', { bubbles: true }));
+    var installH4 = d.getElementById('install-H4');
+    if (installH4.disabled) {
+      check(false, 'H4 install button is enabled');
+    } else {
+      installH4.click();
+      await waitFor(function () {
+        var card = d.getElementById('file-H4');
+        return card && /Both parts are in the file/.test(card.textContent) && /SHA-256/.test(card.textContent);
+      }, 20000);
+      check(/Ready:/.test(d.getElementById('flow-note').textContent), 'H4 .dfu fetched, hashed and planned');
+      say('H4 card: ' + d.getElementById('file-H4').textContent.replace(/\s+/g, ' ').slice(0, 240));
+    }
+
+    d.querySelector('[data-unit="H"]').click();
+    await sleep(100);
+    var h = d.getElementById('build-H');
+    check(!!findOption(h, /standard/) && !!findOption(h, /Smith chart/), 'H lists the standard and Smith chart builds');
+    var standard = findOption(h, /standard/);
+    h.value = standard.value;
+    h.dispatchEvent(new Event('change', { bubbles: true }));
+    var installH = d.getElementById('install-H');
+    if (installH.disabled) {
+      check(false, 'H install button is enabled');
+    } else {
+      installH.click();
+      await waitFor(function () {
+        var card = d.getElementById('file-H');
+        return card && /fits in the 2\.8/.test(card.textContent);
+      }, 20000);
+      check(true, 'H .bin fetched, hashed and planned');
+    }
+
+    d.querySelector('[data-unit="FV2"]').click();
+    await sleep(100);
+    var revision = d.getElementById('rev-FV2');
+    revision.value = 'RevC';
+    revision.dispatchEvent(new Event('change', { bubbles: true }));
+    await sleep(100);
+    check(!!findOption(d.getElementById('build-FV2'), /Rev\.C/), 'F V2 shows a Rev.C build when Rev.C is chosen');
+
+    d.querySelector('[data-unit="FV3"]').click();
+    await sleep(100);
+    check(!!findOption(d.getElementById('build-FV3'), /test/), 'F V3 shows its experimental build');
+
+    say('');
+    say(failed ? 'FAILED: ' + failed + ' check(s)' : 'ALL UI CHECKS PASSED');
+    document.title = failed ? 'UI FAILED' : 'ALL UI CHECKS PASSED';
+  })().catch(function (error) {
+    say('ERROR: ' + (error && (error.stack || error.message) || error));
+    document.title = 'UI FAILED';
+  });
+})();
+</script>
+</body>
+</html>
